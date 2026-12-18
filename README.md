@@ -1,6 +1,7 @@
 # 🐪 Camel ZSH 🐪
 ## Introduction
 `camel-zsh` is a zsh theme that mimics the appearance of OCaml's REPL environment [utop](https://github.com/ocaml-community/utop).
+![screenshot](./doc/screenshot.png)
 
 ## Installation
 ZSH v5.3+ is required.
