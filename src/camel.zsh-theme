@@ -36,17 +36,17 @@ _camel_build_header() {
   local L=$CAMEL_COLOR_LINE
   local dir=${(%):-%1~}
   local lplain="─( $_camel_time )─< $dir >"
-  local lstyle="%F{$L}─( %B%F{$CAMEL_COLOR_TIME}$_camel_time%b%F{$L} )─< %B%F{$CAMEL_COLOR_DIR}${dir//\%/%%}%b%F{$L} >"
+  local lstyle="%F{$L}─( %F{$CAMEL_COLOR_TIME}$_camel_time%F{$L} )─< %F{$CAMEL_COLOR_DIR}${dir//\%/%%}%F{$L} >"
 
   local rplain= rstyle=
   if (( CAMEL_GIT )) && [[ -n $vcs_info_msg_0_ ]]; then
     rplain+="[ git: $vcs_info_msg_0_ ]─"
-    rstyle+="%F{$L}[ %B%F{$CAMEL_COLOR_INFO}git: ${vcs_info_msg_0_//\%/%%}%b%F{$L} ]─"
+    rstyle+="%F{$L}[ %F{$CAMEL_COLOR_INFO}git: ${vcs_info_msg_0_//\%/%%}%F{$L} ]─"
   fi
   local sc=$CAMEL_COLOR_INFO
   (( _camel_status )) && sc=$CAMEL_COLOR_ERROR
   rplain+="{ status: $_camel_status }─"
-  rstyle+="%F{$L}{ %B%F{$sc}status: $_camel_status%b%F{$L} }─"
+  rstyle+="%F{$L}{ %F{$sc}status: $_camel_status%F{$L} }─"
 
   local -i fill=$(( COLUMNS - ${(m)#lplain} - ${(m)#rplain} ))
   if (( fill < 1 )); then
@@ -54,7 +54,7 @@ _camel_build_header() {
     fill=$(( COLUMNS - ${(m)#lplain} ))
   fi
   (( fill < 0 )) && fill=0
-  _camel_header="$lstyle%F{$L}${(l:fill::─:)}$rstyle%f"
+  _camel_header="%B$lstyle%F{$L}${(l:fill::─:)}$rstyle%f%b"
   _camel_header_w=$(( ${(m)#lplain} + fill + ${(m)#rplain} ))
 }
 
