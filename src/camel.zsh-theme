@@ -1,3 +1,6 @@
+# Copyright (c) 2026, CharOfString
+# SPDX-License-Identifier: BSD-3-Clause
+
 [[ -o interactive ]] || return 0
 
 zmodload zsh/datetime 2>/dev/null
@@ -33,17 +36,17 @@ _camel_build_header() {
   local L=$CAMEL_COLOR_LINE
   local dir=${(%):-%1~}
   local lplain="─( $_camel_time )─< $dir >"
-  local lstyle="%F{$L}─( %F{$CAMEL_COLOR_TIME}$_camel_time%F{$L} )─< %F{$CAMEL_COLOR_DIR}${dir//\%/%%}%F{$L} >"
+  local lstyle="%F{$L}─( %B%F{$CAMEL_COLOR_TIME}$_camel_time%b%F{$L} )─< %B%F{$CAMEL_COLOR_DIR}${dir//\%/%%}%b%F{$L} >"
 
   local rplain= rstyle=
   if (( CAMEL_GIT )) && [[ -n $vcs_info_msg_0_ ]]; then
     rplain+="[ git: $vcs_info_msg_0_ ]─"
-    rstyle+="%F{$L}[ %F{$CAMEL_COLOR_INFO}git: ${vcs_info_msg_0_//\%/%%}%F{$L} ]─"
+    rstyle+="%F{$L}[ %B%F{$CAMEL_COLOR_INFO}git: ${vcs_info_msg_0_//\%/%%}%b%F{$L} ]─"
   fi
   local sc=$CAMEL_COLOR_INFO
   (( _camel_status )) && sc=$CAMEL_COLOR_ERROR
   rplain+="{ status: $_camel_status }─"
-  rstyle+="%F{$L}{ %F{$sc}status: $_camel_status%F{$L} }─"
+  rstyle+="%F{$L}{ %B%F{$sc}status: $_camel_status%b%F{$L} }─"
 
   local -i fill=$(( COLUMNS - ${(m)#lplain} - ${(m)#rplain} ))
   if (( fill < 1 )); then
@@ -139,7 +142,32 @@ _camel_welcome() {
   print -P -- "$sp%F{$L}└${(l:w::─:)}┘%f"
   print
   print -P -- "Type %F{$CAMEL_COLOR_DIR}camel-help%f for help about using camel-zsh."
+  _camel_last_login
   print
+}
+
+_camel_last_login() {
+  emulate -L zsh
+  setopt extendedglob
+  local -a out
+  if (( $+commands[lastlog2] )); then
+    out=( "${(@f)$(lastlog2 -u $USER 2>/dev/null)}" )
+  elif (( $+commands[lastlog] )); then
+    out=( "${(@f)$(lastlog -u $USER 2>/dev/null)}" )
+  fi
+  (( $#out >= 2 )) && [[ $out[1] == Username*Port*From*Latest* ]] || return 0
+  local hdr=$out[1] row=$out[2]
+  local -i pp=$(( ${#${hdr%%Port*}} + 1 )) pf=$(( ${#${hdr%%From*}} + 1 )) pl=$(( ${#${hdr%%Latest*}} + 1 ))
+  local port=${row[pp,pf-1]} from=${row[pf,pl-1]} when=${row[pl,-1]}
+  port=${${port##[[:space:]]#}%%[[:space:]]#}
+  from=${${from##[[:space:]]#}%%[[:space:]]#}
+  when=${${when##[[:space:]]#}%%[[:space:]]#}
+  [[ -z $when || $when == *Never* ]] && return 0
+  when=${when/ [+-][0-9][0-9][0-9][0-9]/}
+  local text="Last login: %F{$CAMEL_COLOR_TIME}${when//\%/%%}%f"
+  [[ -n $port ]] && text+=" on %F{$CAMEL_COLOR_DIR}${port//\%/%%}%f"
+  [[ -n $from ]] && text+=" from ${from//\%/%%}"
+  print -P -- "$text"
 }
 
 camel-help() {
@@ -291,7 +319,9 @@ _camel_bar_draw() {
     done
     top="${top[1,-2]}┐%f" mid+="%f" bot="${bot[1,-2]}┘%f"
   else
-    top+="┐%f" mid+="│%f" bot+="┘%f"
+    local -i inner=$(( COLUMNS - 2 ))
+    rule=${(l:inner::─:)}
+    top+="$rule┐%f" mid+="%f${(l:inner:: :)}$L│%f" bot+="$rule┘%f"
   fi
 
   top=${(%)top} mid=${(%)mid} bot=${(%)bot}
